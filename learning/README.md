@@ -98,6 +98,17 @@ Even on a perfect engine, where the teacher without spare thrust lands 99.5%, it
 ```bash
 cd learning
 uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python torch numpy matplotlib
+```
+
+The three final networks are in `networks/`. To fly them on the 1000 test rockets, which takes a few seconds:
+
+```bash
+.venv/bin/python fly_final.py
+```
+
+To train everything again:
+
+```bash
 bash run_all.sh       # main results, about 4 hours on an M5 Pro
 bash run_margin.sh    # spare thrust of the teacher
 for s in 0 1 2; do .venv/bin/python train_tilt.py $s; done
