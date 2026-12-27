@@ -1,7 +1,7 @@
 """Flies the three final networks (networks/final-*.pt) without training anything first.
 
 Starts between 400 and 1000 m, in wind, with sensors and engine errors, as in the first row of the
-wide-start table in README.md.
+wide-start table in learning/README.md.
 usage: python fly_final.py [number_of_rockets]
 """
 import evaluate_robust

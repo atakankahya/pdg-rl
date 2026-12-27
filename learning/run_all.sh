@@ -1,4 +1,4 @@
-# Main results of README.md (cloning, PPO, PPO from scratch). Takes about 4 hours on a laptop.
+# Main results of learning/README.md (cloning, PPO, PPO from scratch). Takes about 4 hours on a laptop.
 # Two queues run side by side; the final test runs alone, because it also measures time.
 set -e
 cd "$(dirname "$0")"
