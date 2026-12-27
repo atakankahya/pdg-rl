@@ -1,5 +1,6 @@
 build/
 build-*/
+cmake-build-*/
 out/
 *.obj
 *.o
@@ -10,3 +11,15 @@ out/
 .idea/
 CMakeUserPresets.json
 __pycache__/
+.DS_Store
+.venv/
+
+# figures and pages that the scripts generate
+docs/learning_*.png
+learning/report.py
+learning/report_template.html
+
+# the paper and local notes are kept outside the repository
+docs/paper/
+learning/paper_figures.py
+notes/

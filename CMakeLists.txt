@@ -41,7 +41,7 @@ target_link_libraries(pdg PUBLIC Threads::Threads)
 
 if(PDG_BUILD_TESTS)
   enable_testing()
-  foreach(t linalg socp lcvx scvx sim)
+  foreach(t linalg socp lcvx scvx sim dataset aero)
     add_executable(test_${t} tests/test_${t}.cpp)
     target_link_libraries(test_${t} PRIVATE pdg)
     add_test(NAME ${t} COMMAND test_${t})
@@ -49,11 +49,20 @@ if(PDG_BUILD_TESTS)
 endif()
 
 if(PDG_BUILD_EXAMPLES)
-  foreach(e 3dof_mars 6dof_landing monte_carlo)
-    add_executable(ex_${e} examples/ex_${e}.cpp)
+  add_executable(ex_dataset examples/ex_dataset.cpp examples/DatasetGenerator.hpp)
+  target_link_libraries(ex_dataset PRIVATE pdg)
+  foreach(e 3dof_mars 6dof_landing 6dof_mpc monte_carlo)
+    add_executable(ex_${e} examples/ex_${e}.cpp
+            examples/FlightLogger.hpp
+            include/pdg/sensors.hpp)
     target_link_libraries(ex_${e} PRIVATE pdg)
   endforeach()
 endif()
 
 install(TARGETS pdg EXPORT pdgTargets ARCHIVE DESTINATION lib)
 install(DIRECTORY include/pdg DESTINATION include)
+
+# C interface for the Python training code in learning/ (cmake --build <dir> --target pdg_env)
+set_target_properties(pdg PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_library(pdg_env SHARED EXCLUDE_FROM_ALL learning/env.cpp)
+target_link_libraries(pdg_env PRIVATE pdg)

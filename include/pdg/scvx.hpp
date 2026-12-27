@@ -133,6 +133,7 @@ class ScvxPlanner {
 public:
     explicit ScvxPlanner(const ScvxParams& params);
     bool solve(ScvxSolution& out);
+    bool solve(ScvxSolution& out, const ScvxSolution* seed, double elapsed);
     const ScvxParams& params() const { return prm_; }
 
 private:

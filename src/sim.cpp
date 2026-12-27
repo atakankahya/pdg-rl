@@ -23,6 +23,8 @@ Vec3 interpControl(const ScvxSolution& g, double t) {
     return u;
 }
 
+}  // namespace
+
 TouchdownState finalizeTouchdown(const State& x, const State& xPrev, double t, double dt,
                                  double m0, bool landed) {
     TouchdownState td;
@@ -52,7 +54,6 @@ TouchdownState finalizeTouchdown(const State& x, const State& xPrev, double t, d
     td.finalState = xtd;
     return td;
 }
-}  // namespace
 
 // ---------------------------------------------------------------------------
 // TrajectoryTracker
@@ -193,6 +194,13 @@ RocketSim::RocketSim(const RocketParams& nominal, const PlantDispersions& d)
     }
 }
 
+Vec3 RocketSim::settledThrust(const Vec3& cmd) const {
+    Vec3 u;
+    matVec(misalign_, cmd.data(), u.data());
+    for (int j = 0; j < 3; ++j) u[j] *= disp_.thrustScale;
+    return u;
+}
+
 void RocketSim::step(State& x, const Vec3& cmd0, const Vec3& cmdMid, const Vec3& cmd1,
                      Vec3& uAct, double dt) const {
     // apply misalignment + thrust scale to the commands
@@ -227,16 +235,28 @@ void RocketSim::step(State& x, const Vec3& cmd0, const Vec3& cmdMid, const Vec3&
         uAct = u1;
     }
 
+    // engine and gravity, plus the air
+    auto dynamics = [&](const double* s, const double* u, double* f) {
+        rocketDynamics(plant_, s, u, f);
+        if (!aero_.on) return;
+        double force[3], torque[3];
+        airForces(aero_, s, wind_, force, torque);
+        for (int j = 0; j < 3; ++j) {
+            f[iV + j] += force[j] / s[iM];
+            f[iW + j] += torque[j] / plant_.J[j];
+        }
+    };
+
     // RK4 with stage-correct control sampling
     double f1[kNx], f2[kNx], f3[kNx], f4[kNx];
     State xt;
-    rocketDynamics(plant_, x.data(), u0.data(), f1);
+    dynamics(x.data(), u0.data(), f1);
     for (int i = 0; i < kNx; ++i) xt[i] = x[i] + 0.5 * dt * f1[i];
-    rocketDynamics(plant_, xt.data(), um.data(), f2);
+    dynamics(xt.data(), um.data(), f2);
     for (int i = 0; i < kNx; ++i) xt[i] = x[i] + 0.5 * dt * f2[i];
-    rocketDynamics(plant_, xt.data(), um.data(), f3);
+    dynamics(xt.data(), um.data(), f3);
     for (int i = 0; i < kNx; ++i) xt[i] = x[i] + dt * f3[i];
-    rocketDynamics(plant_, xt.data(), u1.data(), f4);
+    dynamics(xt.data(), u1.data(), f4);
     for (int i = 0; i < kNx; ++i)
         x[i] += dt / 6.0 * (f1[i] + 2.0 * f2[i] + 2.0 * f3[i] + f4[i]);
 
@@ -250,9 +270,7 @@ TouchdownState RocketSim::fly(const State& x0,
                               double dt, double tMax) {
     State x = x0;
     const Vec3 u0 = command(0.0, x);
-    Vec3 uAct;
-    matVec(misalign_, u0.data(), uAct.data());    // start the lag at the first command
-    for (int j = 0; j < 3; ++j) uAct[j] *= disp_.thrustScale;
+    Vec3 uAct = settledThrust(u0);    // start the lag at the first command
 
     const double m0 = x[iM];
     double t = 0.0;
@@ -279,9 +297,7 @@ TouchdownState RocketSim::flyTrajectory(const State& x0, const ScvxSolution& gui
     // Exact-control-time sampling matters here, so bypass the ZOH controller path.
     State x = x0;
     const Vec3 u0 = interpControl(guidance, 0.0);
-    Vec3 uAct;
-    matVec(misalign_, u0.data(), uAct.data());
-    for (int j = 0; j < 3; ++j) uAct[j] *= disp_.thrustScale;
+    Vec3 uAct = settledThrust(u0);
 
     const double m0 = x[iM];
     double t = 0.0;

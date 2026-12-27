@@ -1,3 +1,14 @@
+# pdg-rl
+
+A neural network that lands a rocket, trained from an SCvx teacher with behavioral cloning and PPO.
+Results and how to run it: [learning/README.md](learning/README.md).
+
+This is a fork of [Krataios14/pdg](https://github.com/Krataios14/pdg) by Alexandros Marinopoulos, who
+wrote the solver, the planners and the simulator described below. Added here: in-flight replanning,
+sensors with a Kalman filter, aerodynamics, wind and the `learning` folder.
+
+---
+
 # pdg
 
 Powered descent guidance in C++17. No external dependencies, not even Eigen.

@@ -10,6 +10,7 @@
 
 #include <functional>
 
+#include "pdg/aero.hpp"
 #include "pdg/rocket.hpp"
 #include "pdg/scvx.hpp"
 
@@ -81,13 +82,27 @@ public:
                        const std::function<Vec3(double, const State&)>& command,
                        double dt = 0.01, double tMax = 120.0);
 
+    // Air is off by default. The wind stays the same until the next call.
+    void setAero(const AeroParams& a) { aero_ = a; }
+    void setWind(const Vec3& wind) { wind_ = wind; }
+
+    // Thrust the dispersed engine settles to for a constant command.
+    Vec3 settledThrust(const Vec3& cmd) const;
+
+    // One integrator step. uAct carries the actuator lag state between calls.
+    void step(State& x, const Vec3& cmd0, const Vec3& cmdMid, const Vec3& cmd1,
+              Vec3& uAct, double dt) const;
+
 private:
     RocketParams plant_;          // dispersed parameters used for propagation
     PlantDispersions disp_;
     Mat misalign_;                // 3x3 rotation applied to commanded thrust
-
-    void step(State& x, const Vec3& cmd0, const Vec3& cmdMid, const Vec3& cmd1,
-              Vec3& uAct, double dt) const;
+    AeroParams aero_;
+    Vec3 wind_{};
 };
+
+// Touchdown statistics from the two states around z = 0 (t is the time of x).
+TouchdownState finalizeTouchdown(const State& x, const State& xPrev, double t, double dt,
+                                 double m0, bool landed);
 
 }  // namespace pdg

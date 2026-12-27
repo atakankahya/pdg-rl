@@ -605,8 +605,61 @@ double ScvxPlanner::nonlinearPenalty(const std::vector<State>& xs, const std::ve
 }
 
 bool ScvxPlanner::solve(ScvxSolution& out) {
-    out = ScvxSolution();
-    initReference();
+    return solve(out, nullptr, 0.0);
+}
+
+bool ScvxPlanner::solve(ScvxSolution& out,
+                        const ScvxSolution* seed,
+                        double elapsed) {
+    if (seed == &out) return false;
+    out = ScvxSolution{};
+
+    if (seed == nullptr) {
+        // First solve: use the original straight-line guess.
+        initReference();
+    } else {
+        const auto& old = *seed;
+        sigRef_ = old.tf - elapsed;
+
+        if (!old.converged || !old.feasible || elapsed < 0 ||
+            !std::isfinite(sigRef_) || sigRef_ < prm_.tfMin ||
+            sigRef_ > prm_.tfMax) return false;
+
+        const auto n = old.t.size();
+        if (n < 2 || old.x.size() != n || old.u.size() != n ||
+            old.t.front() != 0.0 || std::abs(old.t.back() - old.tf) > 1e-8)
+            return false;
+        for (size_t j = 1; j < n; ++j)
+            if (!(old.t[j] > old.t[j-1])) return false;
+
+        // Re-sample the unused part of the previous plan on the new grid.
+        size_t j = 1;
+        for (int k = 0; k < K_; ++k) {
+            double t = elapsed + sigRef_ * k / (K_ - 1);
+            while (j + 1 < n && old.t[j] < t) ++j;
+
+            double a = (t - old.t[j-1]) / (old.t[j] - old.t[j-1]);
+            a = std::clamp(a, 0.0, 1.0);
+
+            for (int i = 0; i < kNx; ++i)
+                xRef_[k][i] = (1-a)*old.x[j-1][i] + a*old.x[j][i];
+
+            for (int i = 0; i < kNu; ++i)
+                uRef_[k][i] = (1-a)*old.u[j-1][i] + a*old.u[j][i];
+
+            quatSlerp(old.x[j-1].data() + iQ, old.x[j].data() + iQ,
+                      a, xRef_[k].data() + iQ);
+        }
+
+        // The new first node is the measured state, not the old prediction.
+        State& x0 = xRef_.front();
+        x0[iM] = prm_.rocket.mWet;
+        std::copy(prm_.r0.begin(), prm_.r0.end(), x0.begin() + iR);
+        std::copy(prm_.v0.begin(), prm_.v0.end(), x0.begin() + iV);
+        std::copy(prm_.q0.begin(), prm_.q0.end(), x0.begin() + iQ);
+        std::copy(prm_.w0.begin(), prm_.w0.end(), x0.begin() + iW);
+    }
+
     double tr = prm_.trInit;
     double Jref = nonlinearPenalty(xRef_, uRef_, sigRef_);
     bool needDiscretize = true;
