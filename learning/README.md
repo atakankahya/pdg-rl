@@ -36,8 +36,8 @@ and PPO up to 2x.
 | SCvx replanning + PD | 99.4% | 87.6% | 70.3% | 1046 kg |
 
 PPO brings most of the robustness. The full pipeline also uses less propellant than PPO from scratch, but the
-two trainings differ in reward, exploration and learning rate too, so the saving is not from cloning alone. One command takes 0.04 ms on a laptop core,
-one SCvx replan about 430 ms.
+two trainings differ in reward, exploration and learning rate too, so the saving may not come from cloning
+alone. One command takes 0.04 ms on a laptop core, one SCvx replan about 430 ms.
 
 ### Sensors, tilt and wind
 
