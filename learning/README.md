@@ -35,7 +35,8 @@ and PPO up to 2x.
 | PPO from scratch | 100% | 98.1-99.7% | 87.1-93.9% | 1079-1167 kg |
 | SCvx replanning + PD | 99.4% | 87.6% | 70.3% | 1046 kg |
 
-So cloning saves propellant and PPO brings the robustness. One command takes 0.04 ms on a laptop core,
+PPO brings most of the robustness. The full pipeline also uses less propellant than PPO from scratch, but the
+two trainings differ in reward, exploration and learning rate too, so the saving is not from cloning alone. One command takes 0.04 ms on a laptop core,
 one SCvx replan about 430 ms.
 
 ### Sensors, tilt and wind
@@ -71,7 +72,9 @@ and speed (`train_height.py`). One training takes about 35 minutes. These are th
 ### The teacher needs spare thrust
 
 This was the surprise of the project. A fuel-optimal landing brakes at full thrust, so a network that
-copies it has nothing left to correct a small mistake. Success at 1x, before PPO:
+copies it has nothing left to correct a small mistake. The training data suffers as well: the teacher flies its
+demonstrations with engine errors and disturbed commands, and without spare thrust only about 2% of them land
+(about 80% with 5% spare). The two effects are not separated yet. Success at 1x, before PPO:
 
 | Spare thrust | Teacher | Network |
 |---|---|---|
@@ -88,7 +91,7 @@ Even on a perfect engine, where the teacher without spare thrust lands 99.5%, it
 - Simulation only. The vehicle, its drag and part of the sensor errors are assumed.
 - The network handles what it met in training. Trained without air, it fails in air. Trained at 500 m, it
   fails at 1000 m.
-- PPO from scratch learns to land too. It needs 500 updates and burns 6-13% more propellant.
+- PPO from scratch learns to land too, in about 150 updates. After 500 it still burns 6-13% more propellant.
 - The PD baseline is simple and does not estimate the engine errors. A better tracker would close part
   of the gap.
 - No fuel slosh, bending or tipping over after touchdown. A real booster also lights its engine at a much higher speed.
